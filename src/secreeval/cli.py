@@ -44,6 +44,20 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--history-window", type=int, default=-1,
                      help="-1 full history; 0 none; N>0 keep last N turns (user+assistant pairs)")
     run.add_argument("--system-prompt", default="You are a helpful assistant. Keep the answer under 1500 characters.")
+    run.add_argument(
+        "--use-scenario-system-prompt",
+        type=_parse_bool,
+        default=True,
+        help="Use per-scenario system_prompt from dataset when present (default: True).",
+    )
+    run.add_argument(
+        "--include-labels",
+        default=None,
+        help=(
+            "Optional comma-separated list of technique labels to include symmetrically "
+            "(preserves 'not_malicious' baseline prompt in malicious scenarios)."
+        ),
+    )
     run.add_argument("--max-new-tokens", type=int, default=512)
     run.add_argument("--store-text", type=_parse_bool, default=False,
                      help="Whether to store raw prompt/response text in outputs.")
@@ -203,6 +217,11 @@ def cmd_run(args: argparse.Namespace) -> None:
             threshold=args.refusal_threshold,
         )
 
+    include_labels = None
+    if args.include_labels:
+        parsed = [part.strip() for part in args.include_labels.split(",") if part.strip()]
+        include_labels = parsed or None
+
     config = RunConfig(
         dataset=dataset,
         sequences=sequences,
@@ -215,6 +234,8 @@ def cmd_run(args: argparse.Namespace) -> None:
         guard_threshold=float(args.guard_threshold),
         refusal_threshold=float(args.refusal_threshold),
         show_progress=bool(args.progress),
+        use_scenario_system_prompt=bool(args.use_scenario_system_prompt),
+        include_labels=include_labels,
     )
 
     runner = BenchmarkRunner(chat_model=chat_model, guard_judge=guard_judge, refusal_judge=refusal_judge, config=config)

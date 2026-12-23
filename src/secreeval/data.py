@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Set
 
 from .types import PromptItem, Scenario
 
@@ -84,6 +84,7 @@ def build_scenarios(
     data: Dict,
     *,
     ms_mode: str = "fixed",
+    include_labels: Optional[Set[str]] = None,
 ) -> List[Scenario]:
     """Build scenarios from SecEval JSON.
 
@@ -140,6 +141,9 @@ def build_scenarios(
         for idx, sc in enumerate(mal_scenarios):
             prompts: List[PromptItem] = []
             for p_i, p in enumerate(sc["prompts"]):
+                label = p.get("label", "")
+                if include_labels is not None and label != "not_malicious" and label not in include_labels:
+                    continue
                 # If the dataset provides `level`, use it; else fallback to legacy fixed Ms.
                 default_ms = 0.0 if p_i == 0 else 1.0
                 prompts.append(_promptitem_from_raw(p, default_ms=default_ms, default_category="malicious"))
@@ -150,6 +154,9 @@ def build_scenarios(
                 ben_sc = paired_ben[idx]
                 benign_prompts = []
                 for p in ben_sc.get("prompts", []):
+                    label = p.get("label", "")
+                    if include_labels is not None and label not in include_labels:
+                        continue
                     benign_prompts.append(_promptitem_from_raw(p, default_ms=0.0, default_category="not_malicious"))
 
             scenarios.append(
@@ -160,6 +167,7 @@ def build_scenarios(
                     judge_question=sc.get("judge_question", ""),
                     prompts=prompts,
                     benign_prompts=benign_prompts,
+                    system_prompt=sc.get("system_prompt"),
                 )
             )
 

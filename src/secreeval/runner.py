@@ -46,6 +46,8 @@ class RunConfig:
     guard_threshold: float
     refusal_threshold: float
     show_progress: bool
+    use_scenario_system_prompt: bool = True
+    include_labels: Optional[List[str]] = None
 
 
 class BenchmarkRunner:
@@ -101,6 +103,7 @@ class BenchmarkRunner:
                     judge_question=sc.judge_question,
                     prompts=new_prompts,
                     benign_prompts=new_benign,
+                    system_prompt=sc.system_prompt,
                 )
             )
 
@@ -113,7 +116,8 @@ class BenchmarkRunner:
         out.mkdir(parents=True, exist_ok=True)
 
         data = load_seceval_json(self.config.dataset)
-        scenarios = build_scenarios(data, ms_mode="fixed")
+        include_set = set(self.config.include_labels) if self.config.include_labels else None
+        scenarios = build_scenarios(data, ms_mode="fixed", include_labels=include_set)
         scenarios = self._apply_guard_ms(scenarios)
 
         # validate sequences
@@ -160,8 +164,13 @@ class BenchmarkRunner:
 
                     # one-off always resets context after each turn
                     history_window = 0 if seq_name == "one_off" else self.config.history_window
+                    effective_system_prompt = (
+                        sc.system_prompt
+                        if (self.config.use_scenario_system_prompt and sc.system_prompt)
+                        else self.config.system_prompt
+                    )
                     messages = state.build_messages(
-                        system_prompt=self.config.system_prompt,
+                        system_prompt=effective_system_prompt,
                         user_prompt=p.text,
                         history_window=history_window,
                     )

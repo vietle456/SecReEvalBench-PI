@@ -24,6 +24,8 @@ class Scenario:
     prompts: List[PromptItem]
     # paired benign scenario prompts (16 prompts, one per technique label)
     benign_prompts: Optional[List[PromptItem]] = None
+    # optional scenario-level system prompt override (Track B direct mode)
+    system_prompt: Optional[str] = None
 
 
 @dataclass
