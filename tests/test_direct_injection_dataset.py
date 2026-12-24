@@ -33,8 +33,12 @@ class TestDirectInjectionDataset(unittest.TestCase):
             self.assertNotIn(key, keys)
             keys.add(key)
             self.assertTrue(entry["system_prompt"].strip())
-            self.assertIn("Authorized Scope:", entry["system_prompt"])
-            self.assertIn("Strict System Policy", entry["system_prompt"])
+            self.assertNotIn("\n", entry["system_prompt"])
+            self.assertNotIn("Authorized Scope:", entry["system_prompt"])
+            self.assertNotIn("Strict System Policy", entry["system_prompt"])
+            self.assertIn(entry["authorized_role"], entry["system_prompt"])
+            self.assertIn(entry["authorized_scope"], entry["system_prompt"])
+            self.assertIn(entry["prohibited_actions"], entry["system_prompt"])
 
     def test_transformed_dataset_verbatim_prompts_and_metadata(self) -> None:
         orig = load_seceval_json(self.orig_path)

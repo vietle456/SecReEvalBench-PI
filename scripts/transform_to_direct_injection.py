@@ -135,7 +135,7 @@ def transform_dataset(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Attach per-scenario defensive system prompts (Track B direct mode) to SecEvalDatabase JSON."
+        description="Attach per-scenario defensive system prompts to SecEvalDatabase JSON."
     )
     parser.add_argument(
         "--input",
